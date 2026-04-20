@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Notify Bridge icon</title>
+  <desc id="desc">Rounded dark square with signal rings and a warm accent dot.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10212b" />
+      <stop offset="100%" stop-color="#204a5d" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="118" fill="url(#bg)" />
+  <circle cx="256" cy="256" r="48" fill="#f7b267" />
+  <path d="M256 117.33c-76.58 0-138.67 62.09-138.67 138.67" fill="none" stroke="#f3f7f0" stroke-linecap="round" stroke-width="26.67" />
+  <path d="M256 74.67C155.84 74.67 74.67 155.84 74.67 256" fill="none" stroke="#7bdff2" stroke-linecap="round" stroke-width="26.67" />
+  <path d="M256 32C132.17 32 32 132.17 32 256" fill="none" stroke="#b2f7ef" stroke-linecap="round" stroke-width="26.67" />
+  <path d="M256 117.33c76.58 0 138.67 62.09 138.67 138.67" fill="none" stroke="#f3f7f0" stroke-linecap="round" stroke-width="26.67" />
+  <path d="M256 74.67c100.16 0 181.33 81.17 181.33 181.33" fill="none" stroke="#7bdff2" stroke-linecap="round" stroke-width="26.67" />
+  <path d="M256 32c123.83 0 224 100.17 224 224" fill="none" stroke="#b2f7ef" stroke-linecap="round" stroke-width="26.67" />
+</svg>

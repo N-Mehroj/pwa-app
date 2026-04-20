@@ -1,23 +1,19 @@
 # pwa-app
 
-This template should help get you started developing with Vue 3 in Vite.
+Vue + Vite asosida tayyorlangan PWA notification test loyihasi.
 
-## Recommended IDE Setup
+## Nima qo‘shildi
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- Service worker orqali test notification yuborish
+- PWA manifest va install metadata
+- `push` event handler tayyorlangan, keyin server push ulash mumkin
+- iPhone uchun kerakli `standalone` metadata
 
-## Recommended Browser Setup
+## Muhim cheklov
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
+- iPhone fon rejimida WebSocket barqaror background delivery bermaydi.
+- iPhone uchun real background notification faqat Home Screen ga o‘rnatilgan PWA + Web Push bilan ishlaydi.
+- Shu sabab worker ichidagi `push` handler keyingi backend integratsiya uchun tayyorlab qo‘yildi.
 
 ## Project Setup
 
@@ -25,19 +21,30 @@ See [Vite Configuration Reference](https://vite.dev/config/).
 pnpm install
 ```
 
-### Compile and Hot-Reload for Development
+## Ishga tushirish
 
 ```sh
 pnpm dev
 ```
 
-### Compile and Minify for Production
+## Test notificationni sinash
 
 ```sh
 pnpm build
+pnpm preview
 ```
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
+1. Ilovani brauzerda oching.
+2. `Notification ruxsatini so‘rash` tugmasini bosing.
+3. `Test notification yuborish` tugmasini bosing.
+4. iPhone uchun Safari ichida `Add to Home Screen` qilib, o‘rnatilgan PWA ichidan sinang.
+
+## Keyingi integratsiya
+
+- Foreground event kelsa, app ichidan `sendNotificationFromWorker(...)` ni chaqirish mumkin.
+- Real background notification uchun browserdan Push Subscription olib, server tomondan Web Push yuborish kerak.
+
+## Testlar
 
 ```sh
 pnpm test:unit
