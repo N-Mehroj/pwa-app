@@ -7,6 +7,7 @@ import {
   requestNotificationPermission,
   sendNotificationFromWorker,
 } from './services/notifications'
+import { getOneSignalDeviceIdentity } from './services/onesignal'
 
 const environment = getNotificationEnvironment()
 const permission = ref(environment.notificationsSupported ? Notification.permission : 'unsupported')
@@ -14,6 +15,18 @@ const registration = ref(null)
 const errorMessage = ref('')
 const statusMessage = ref('Service worker tayyorlanmoqda...')
 const sending = ref(false)
+const identityLoading = ref(false)
+const deviceIdentity = ref({
+  oneSignalUserId: '',
+  subscriptionId: '',
+  subscriptionToken: '',
+  optedIn: '',
+  notificationPermission: '',
+  browser: '',
+  platform: '',
+  language: '',
+  userAgent: '',
+})
 
 const supportRows = computed(() => [
   {
@@ -109,6 +122,33 @@ const sendTestNotification = async () => {
     sending.value = false
   }
 }
+
+const loadOneSignalIdentity = async () => {
+  errorMessage.value = ''
+  identityLoading.value = true
+
+  try {
+    const identity = await getOneSignalDeviceIdentity()
+
+    deviceIdentity.value = {
+      oneSignalUserId: identity.oneSignalUserId ?? 'topilmadi',
+      subscriptionId: identity.subscriptionId ?? 'topilmadi',
+      subscriptionToken: identity.subscriptionToken ?? 'topilmadi',
+      optedIn: identity.optedIn === null ? 'noma’lum' : identity.optedIn ? 'ha' : 'yo‘q',
+      notificationPermission: identity.notificationPermission ?? 'default',
+      browser: identity.browser ?? 'unknown',
+      platform: identity.platform ?? 'unknown',
+      language: identity.language ?? 'unknown',
+      userAgent: identity.userAgent ?? 'unknown',
+    }
+
+    statusMessage.value = 'OneSignal identity olindi.'
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'OneSignal identity olinmadi.'
+  } finally {
+    identityLoading.value = false
+  }
+}
 </script>
 
 <template>
@@ -127,6 +167,9 @@ const sendTestNotification = async () => {
         </button>
         <button :disabled="!canSendTest || sending" class="secondary" type="button" @click="sendTestNotification">
           {{ sending ? 'Yuborilmoqda...' : 'Test notification yuborish' }}
+        </button>
+        <button class="secondary" type="button" :disabled="identityLoading" @click="loadOneSignalIdentity">
+          {{ identityLoading ? 'Olinmoqda...' : 'OneSignal device ID olish' }}
         </button>
       </div>
       <p class="status">Holat: {{ statusMessage }}</p>
@@ -158,6 +201,48 @@ const sendTestNotification = async () => {
           WebSocket iPhone fon rejimida ilovani uyg‘otmaydi. Real background yuborish uchun keyingi qadamda
           <strong>Web Push</strong> subscription va server tomondan push yuborish kerak bo‘ladi.
         </p>
+      </article>
+
+      <article class="panel">
+        <h2>OneSignal device identity</h2>
+        <dl>
+          <div class="row">
+            <dt>OneSignal user id</dt>
+            <dd class="mono">{{ deviceIdentity.oneSignalUserId || 'hali olinmagan' }}</dd>
+          </div>
+          <div class="row">
+            <dt>Subscription id</dt>
+            <dd class="mono">{{ deviceIdentity.subscriptionId || 'hali olinmagan' }}</dd>
+          </div>
+          <div class="row">
+            <dt>Subscription token</dt>
+            <dd class="mono">{{ deviceIdentity.subscriptionToken || 'hali olinmagan' }}</dd>
+          </div>
+          <div class="row">
+            <dt>Opted in</dt>
+            <dd>{{ deviceIdentity.optedIn || 'hali olinmagan' }}</dd>
+          </div>
+          <div class="row">
+            <dt>Permission</dt>
+            <dd>{{ deviceIdentity.notificationPermission || 'hali olinmagan' }}</dd>
+          </div>
+          <div class="row">
+            <dt>Platform</dt>
+            <dd>{{ deviceIdentity.platform || 'hali olinmagan' }}</dd>
+          </div>
+          <div class="row">
+            <dt>Browser</dt>
+            <dd>{{ deviceIdentity.browser || 'hali olinmagan' }}</dd>
+          </div>
+          <div class="row">
+            <dt>Language</dt>
+            <dd>{{ deviceIdentity.language || 'hali olinmagan' }}</dd>
+          </div>
+          <div class="row">
+            <dt>User agent</dt>
+            <dd class="mono ua">{{ deviceIdentity.userAgent || 'hali olinmagan' }}</dd>
+          </div>
+        </dl>
       </article>
     </section>
   </main>
@@ -278,7 +363,7 @@ button:disabled {
 
 .panel-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   margin-block-start: 1rem;
 }
@@ -318,6 +403,23 @@ dt {
 dd {
   margin: 0;
   font-weight: 700;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', 'Cascadia Code', monospace;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.ua {
+  max-inline-size: 24ch;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 980px) {
+  .panel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 720px) {
