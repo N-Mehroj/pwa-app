@@ -1,154 +1,191 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from "vue";
 
 import {
   getNotificationEnvironment,
   registerNotificationWorker,
   requestNotificationPermission,
   sendNotificationFromWorker,
-} from './services/notifications'
-import { getOneSignalDeviceIdentity } from './services/onesignal'
+} from "./services/notifications";
+import {
+  ensureOneSignalSubscription,
+  getOneSignalDeviceIdentity,
+} from "./services/onesignal";
 
-const environment = getNotificationEnvironment()
-const permission = ref(environment.notificationsSupported ? Notification.permission : 'unsupported')
-const registration = ref(null)
-const errorMessage = ref('')
-const statusMessage = ref('Service worker tayyorlanmoqda...')
-const sending = ref(false)
-const identityLoading = ref(false)
+const environment = getNotificationEnvironment();
+const permission = ref(
+  environment.notificationsSupported ? Notification.permission : "unsupported"
+);
+const registration = ref(null);
+const errorMessage = ref("");
+const statusMessage = ref("Service worker tayyorlanmoqda...");
+const sending = ref(false);
+const identityLoading = ref(false);
+const oneSignalEnrolling = ref(false);
 const deviceIdentity = ref({
-  oneSignalUserId: '',
-  subscriptionId: '',
-  subscriptionToken: '',
-  optedIn: '',
-  notificationPermission: '',
-  browser: '',
-  platform: '',
-  language: '',
-  userAgent: '',
-})
+  oneSignalUserId: "",
+  subscriptionId: "",
+  subscriptionToken: "",
+  optedIn: "",
+  notificationPermission: "",
+  browser: "",
+  platform: "",
+  language: "",
+  userAgent: "",
+});
 
 const supportRows = computed(() => [
   {
-    label: 'Notifications API',
-    value: environment.notificationsSupported ? 'Bor' : 'Yo‘q',
+    label: "Notifications API",
+    value: environment.notificationsSupported ? "Bor" : "Yo‘q",
   },
   {
-    label: 'Service worker',
-    value: environment.serviceWorkerSupported ? 'Bor' : 'Yo‘q',
+    label: "Service worker",
+    value: environment.serviceWorkerSupported ? "Bor" : "Yo‘q",
   },
   {
-    label: 'Push API',
-    value: environment.pushSupported ? 'Bor' : 'Yo‘q',
+    label: "Push API",
+    value: environment.pushSupported ? "Bor" : "Yo‘q",
   },
   {
-    label: 'iPhone standalone',
-    value: environment.isAppleMobile ? (environment.isStandalone ? 'Ha' : 'Yo‘q') : 'N/A',
+    label: "iPhone standalone",
+    value: environment.isAppleMobile ? (environment.isStandalone ? "Ha" : "Yo‘q") : "N/A",
   },
-])
+]);
 
 const permissionLabel = computed(() => {
-  if (permission.value === 'granted') {
-    return 'Ruxsat berilgan'
+  if (permission.value === "granted") {
+    return "Ruxsat berilgan";
   }
 
-  if (permission.value === 'denied') {
-    return 'Ruxsat bloklangan'
+  if (permission.value === "denied") {
+    return "Ruxsat bloklangan";
   }
 
-  if (permission.value === 'unsupported') {
-    return 'Brauzer qo‘llamaydi'
+  if (permission.value === "unsupported") {
+    return "Brauzer qo‘llamaydi";
   }
 
-  return 'Hali so‘ralmagan'
-})
+  return "Hali so‘ralmagan";
+});
 
 const canEnableNotifications = computed(
-  () => environment.notificationsSupported && permission.value !== 'granted',
-)
+  () => environment.notificationsSupported && permission.value !== "granted"
+);
 
 const canSendTest = computed(
-  () => permission.value === 'granted' && environment.serviceWorkerSupported,
-)
+  () => permission.value === "granted" && environment.serviceWorkerSupported
+);
 
 onMounted(async () => {
   if (!environment.serviceWorkerSupported) {
-    statusMessage.value = 'Bu brauzer service worker qo‘llamaydi.'
-    return
+    statusMessage.value = "Bu brauzer service worker qo‘llamaydi.";
+    return;
   }
 
   try {
-    registration.value = await registerNotificationWorker()
-    statusMessage.value = 'Service worker tayyor. Test notification yuborish mumkin.'
+    registration.value = await registerNotificationWorker();
+    statusMessage.value = "Service worker tayyor. Test notification yuborish mumkin.";
   } catch (error) {
-    statusMessage.value = 'Service worker ro‘yxatdan o‘tmadi.'
-    errorMessage.value = error instanceof Error ? error.message : 'Noma’lum xatolik'
+    statusMessage.value = "Service worker ro‘yxatdan o‘tmadi.";
+    errorMessage.value = error instanceof Error ? error.message : "Noma’lum xatolik";
   }
-})
+});
 
 const enableNotifications = async () => {
-  errorMessage.value = ''
+  errorMessage.value = "";
 
   try {
-    const nextPermission = await requestNotificationPermission()
-    permission.value = nextPermission
+    const nextPermission = await requestNotificationPermission();
+    permission.value = nextPermission;
 
-    if (nextPermission === 'granted') {
-      registration.value = registration.value ?? (await registerNotificationWorker())
-      statusMessage.value = 'Ruxsat berildi. Endi test notification yuborishingiz mumkin.'
-      return
+    if (nextPermission === "granted") {
+      registration.value = registration.value ?? (await registerNotificationWorker());
+      statusMessage.value =
+        "Ruxsat berildi. Endi test notification yuborishingiz mumkin.";
+      return;
     }
 
-    statusMessage.value = 'Notification ruxsati berilmadi.'
+    statusMessage.value = "Notification ruxsati berilmadi.";
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Ruxsat so‘rashda xatolik'
+    errorMessage.value =
+      error instanceof Error ? error.message : "Ruxsat so‘rashda xatolik";
   }
-}
+};
 
 const sendTestNotification = async () => {
-  errorMessage.value = ''
-  sending.value = true
+  errorMessage.value = "";
+  sending.value = true;
 
   try {
     await sendNotificationFromWorker(registration.value, {
-      title: 'Sinov bildirishnomasi',
-      body: `Service worker orqali yuborildi: ${new Date().toLocaleTimeString('uz-UZ')}`,
-      tag: 'notify-bridge-manual-test',
-    })
-    statusMessage.value = 'Test notification yuborildi.'
+      title: "Sinov bildirishnomasi",
+      body: `Service worker orqali yuborildi: ${new Date().toLocaleTimeString("uz-UZ")}`,
+      tag: "notify-bridge-manual-test",
+    });
+    statusMessage.value = "Test notification yuborildi.";
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Notification yuborilmadi'
+    errorMessage.value =
+      error instanceof Error ? error.message : "Notification yuborilmadi";
   } finally {
-    sending.value = false
+    sending.value = false;
   }
-}
+};
 
 const loadOneSignalIdentity = async () => {
-  errorMessage.value = ''
-  identityLoading.value = true
+  errorMessage.value = "";
+  identityLoading.value = true;
 
   try {
-    const identity = await getOneSignalDeviceIdentity()
+    const identity = await getOneSignalDeviceIdentity();
 
     deviceIdentity.value = {
-      oneSignalUserId: identity.oneSignalUserId ?? 'topilmadi',
-      subscriptionId: identity.subscriptionId ?? 'topilmadi',
-      subscriptionToken: identity.subscriptionToken ?? 'topilmadi',
-      optedIn: identity.optedIn === null ? 'noma’lum' : identity.optedIn ? 'ha' : 'yo‘q',
-      notificationPermission: identity.notificationPermission ?? 'default',
-      browser: identity.browser ?? 'unknown',
-      platform: identity.platform ?? 'unknown',
-      language: identity.language ?? 'unknown',
-      userAgent: identity.userAgent ?? 'unknown',
-    }
+      oneSignalUserId: identity.oneSignalUserId ?? "topilmadi",
+      subscriptionId: identity.subscriptionId ?? "topilmadi",
+      subscriptionToken: identity.subscriptionToken ?? "topilmadi",
+      optedIn: identity.optedIn === null ? "noma’lum" : identity.optedIn ? "ha" : "yo‘q",
+      notificationPermission: identity.notificationPermission ?? "default",
+      browser: identity.browser ?? "unknown",
+      platform: identity.platform ?? "unknown",
+      language: identity.language ?? "unknown",
+      userAgent: identity.userAgent ?? "unknown",
+    };
 
-    statusMessage.value = 'OneSignal identity olindi.'
+    if (
+      !identity.oneSignalUserId &&
+      !identity.subscriptionId &&
+      !identity.subscriptionToken
+    ) {
+      statusMessage.value =
+        identity.isIOS && !identity.isStandalone
+          ? "iPhone’da Safari ichida ochilgan. Add to Home Screen qilib, o‘rnatilgan PWA ichida qayta urinib ko‘ring."
+          : "OneSignal identity hali yaratilmagan. OneSignal opt-in tugmasini bosing.";
+    } else {
+      statusMessage.value = "OneSignal identity olindi.";
+    }
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'OneSignal identity olinmadi.'
+    errorMessage.value =
+      error instanceof Error ? error.message : "OneSignal identity olinmadi.";
   } finally {
-    identityLoading.value = false
+    identityLoading.value = false;
   }
-}
+};
+
+const enrollOneSignalDevice = async () => {
+  errorMessage.value = "";
+  oneSignalEnrolling.value = true;
+
+  try {
+    await ensureOneSignalSubscription();
+    statusMessage.value = "OneSignal opt-in bajarildi. Endi identity qayta olinadi.";
+    await loadOneSignalIdentity();
+  } catch (error) {
+    errorMessage.value =
+      error instanceof Error ? error.message : "OneSignal opt-in bajarilmadi.";
+  } finally {
+    oneSignalEnrolling.value = false;
+  }
+};
 </script>
 
 <template>
@@ -157,19 +194,42 @@ const loadOneSignalIdentity = async () => {
       <p class="eyebrow">PWA Notification Bridge</p>
       <h1>Test notification oqimi tayyor.</h1>
       <p class="lede">
-        Hozircha tugma orqali service worker notification yuboradi. Keyin server yoki push provider
-        ulanib, shu worker ichidagi <strong>push</strong> event orqali real background delivery qilish
-        mumkin.
+        Hozircha tugma orqali service worker notification yuboradi. Keyin server yoki push
+        provider ulanib, shu worker ichidagi <strong>push</strong> event orqali real
+        background delivery qilish mumkin.
       </p>
       <div class="actions">
-        <button v-if="canEnableNotifications" class="primary" type="button" @click="enableNotifications">
+        <button
+          v-if="canEnableNotifications"
+          class="primary"
+          type="button"
+          @click="enableNotifications"
+        >
           Notification ruxsatini so‘rash
         </button>
-        <button :disabled="!canSendTest || sending" class="secondary" type="button" @click="sendTestNotification">
-          {{ sending ? 'Yuborilmoqda...' : 'Test notification yuborish' }}
+        <button
+          :disabled="!canSendTest || sending"
+          class="secondary"
+          type="button"
+          @click="sendTestNotification"
+        >
+          {{ sending ? "Yuborilmoqda..." : "Test notification yuborish" }}
         </button>
-        <button class="secondary" type="button" :disabled="identityLoading" @click="loadOneSignalIdentity">
-          {{ identityLoading ? 'Olinmoqda...' : 'OneSignal device ID olish' }}
+        <button
+          class="primary"
+          type="button"
+          :disabled="oneSignalEnrolling"
+          @click="enrollOneSignalDevice"
+        >
+          {{ oneSignalEnrolling ? "Ulanmoqda..." : "OneSignal opt-in (device yaratish)" }}
+        </button>
+        <button
+          class="secondary"
+          type="button"
+          :disabled="identityLoading"
+          @click="loadOneSignalIdentity"
+        >
+          {{ identityLoading ? "Olinmoqda..." : "OneSignal device ID olish" }}
         </button>
       </div>
       <p class="status">Holat: {{ statusMessage }}</p>
@@ -194,12 +254,15 @@ const loadOneSignalIdentity = async () => {
       <article class="panel accent">
         <h2>iPhone uchun muhim shart</h2>
         <p>
-          iPhone background notification ishlashi uchun sayt Safari ichida emas, <strong>Add to Home Screen</strong>
+          iPhone background notification ishlashi uchun sayt Safari ichida emas,
+          <strong>Add to Home Screen</strong>
           qilingan o‘rnatilgan PWA bo‘lishi kerak.
         </p>
         <p>
-          WebSocket iPhone fon rejimida ilovani uyg‘otmaydi. Real background yuborish uchun keyingi qadamda
-          <strong>Web Push</strong> subscription va server tomondan push yuborish kerak bo‘ladi.
+          WebSocket iPhone fon rejimida ilovani uyg‘otmaydi. Real background yuborish
+          uchun keyingi qadamda
+          <strong>Web Push</strong> subscription va server tomondan push yuborish kerak
+          bo‘ladi.
         </p>
       </article>
 
@@ -208,39 +271,41 @@ const loadOneSignalIdentity = async () => {
         <dl>
           <div class="row">
             <dt>OneSignal user id</dt>
-            <dd class="mono">{{ deviceIdentity.oneSignalUserId || 'hali olinmagan' }}</dd>
+            <dd class="mono">{{ deviceIdentity.oneSignalUserId || "hali olinmagan" }}</dd>
           </div>
           <div class="row">
             <dt>Subscription id</dt>
-            <dd class="mono">{{ deviceIdentity.subscriptionId || 'hali olinmagan' }}</dd>
+            <dd class="mono">{{ deviceIdentity.subscriptionId || "hali olinmagan" }}</dd>
           </div>
           <div class="row">
             <dt>Subscription token</dt>
-            <dd class="mono">{{ deviceIdentity.subscriptionToken || 'hali olinmagan' }}</dd>
+            <dd class="mono">
+              {{ deviceIdentity.subscriptionToken || "hali olinmagan" }}
+            </dd>
           </div>
           <div class="row">
             <dt>Opted in</dt>
-            <dd>{{ deviceIdentity.optedIn || 'hali olinmagan' }}</dd>
+            <dd>{{ deviceIdentity.optedIn || "hali olinmagan" }}</dd>
           </div>
           <div class="row">
             <dt>Permission</dt>
-            <dd>{{ deviceIdentity.notificationPermission || 'hali olinmagan' }}</dd>
+            <dd>{{ deviceIdentity.notificationPermission || "hali olinmagan" }}</dd>
           </div>
           <div class="row">
             <dt>Platform</dt>
-            <dd>{{ deviceIdentity.platform || 'hali olinmagan' }}</dd>
+            <dd>{{ deviceIdentity.platform || "hali olinmagan" }}</dd>
           </div>
           <div class="row">
             <dt>Browser</dt>
-            <dd>{{ deviceIdentity.browser || 'hali olinmagan' }}</dd>
+            <dd>{{ deviceIdentity.browser || "hali olinmagan" }}</dd>
           </div>
           <div class="row">
             <dt>Language</dt>
-            <dd>{{ deviceIdentity.language || 'hali olinmagan' }}</dd>
+            <dd>{{ deviceIdentity.language || "hali olinmagan" }}</dd>
           </div>
           <div class="row">
             <dt>User agent</dt>
-            <dd class="mono ua">{{ deviceIdentity.userAgent || 'hali olinmagan' }}</dd>
+            <dd class="mono ua">{{ deviceIdentity.userAgent || "hali olinmagan" }}</dd>
           </div>
         </dl>
       </article>
@@ -251,10 +316,9 @@ const loadOneSignalIdentity = async () => {
 <style scoped>
 :global(body) {
   margin: 0;
-  font-family: 'Avenir Next', 'Segoe UI', sans-serif;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
   color: #f3f7f0;
-  background:
-    radial-gradient(circle at top, rgba(123, 223, 242, 0.26), transparent 36%),
+  background: radial-gradient(circle at top, rgba(123, 223, 242, 0.26), transparent 36%),
     linear-gradient(160deg, #08141b, #10212b 52%, #183745);
   min-block-size: 100vh;
 }
@@ -321,10 +385,7 @@ button {
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition:
-    transform 160ms ease,
-    opacity 160ms ease,
-    background-color 160ms ease;
+  transition: transform 160ms ease, opacity 160ms ease, background-color 160ms ease;
 }
 
 button:hover:enabled {
@@ -376,7 +437,11 @@ button:disabled {
 }
 
 .accent {
-  background: linear-gradient(180deg, rgba(247, 178, 103, 0.16), rgba(243, 247, 240, 0.08));
+  background: linear-gradient(
+    180deg,
+    rgba(247, 178, 103, 0.16),
+    rgba(243, 247, 240, 0.08)
+  );
 }
 
 dl {
@@ -406,7 +471,7 @@ dd {
 }
 
 .mono {
-  font-family: 'JetBrains Mono', 'Cascadia Code', monospace;
+  font-family: "JetBrains Mono", "Cascadia Code", monospace;
   font-size: 0.82rem;
   font-weight: 600;
 }
